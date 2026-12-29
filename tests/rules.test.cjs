@@ -1,0 +1,10 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {createState,admit,sell}=require('../demo/domain.js');
+test('DEMO-QA-01 first scan accepts the ticket',()=>{const s=createState();assert.equal(admit(s,'demo-001').ok,true);assert.equal(s.tickets[0].used,true);assert.equal(s.activity.length,1)});
+test('DEMO-QA-02 second scan rejects duplicate entry',()=>{const s=createState();admit(s,'DEMO-001');assert.deepEqual(admit(s,'DEMO-001'),{ok:false,reason:'duplicate'});assert.equal(s.activity.length,1)});
+test('DEMO-QA-03 unknown code does not alter state',()=>{const s=createState();const before=structuredClone(s);assert.equal(admit(s,'DEMO-999').ok,false);assert.deepEqual(s,before)});
+test('DEMO-QA-04 sale correctly decrements stock and totals',()=>{const s=createState();assert.equal(sell(s,'P-01',2).subtotal,7000);assert.equal(s.items[0].stock,22);assert.equal(s.total,7000);assert.equal(s.sold,2)});
+test('DEMO-QA-05 insufficient stock leaves all values unchanged',()=>{const s=createState();const before=structuredClone(s);assert.equal(sell(s,'P-01',25).reason,'insufficient');assert.deepEqual(s,before)});
+test('DEMO-QA-06 invalid quantity is rejected',()=>{const s=createState();const before=structuredClone(s);for(const n of [0,-1,0.5,NaN,Infinity])assert.equal(sell(s,'P-01',n).reason,'invalidQuantity');assert.deepEqual(s,before)});
+test('DEMO-QA-07 reset returns clean fixtures',()=>{const s=createState();admit(s,'DEMO-002');sell(s,'P-02',1);const reset=createState();assert.equal(reset.total,0);assert.equal(reset.activity.length,0);assert.equal(reset.tickets[1].used,false);assert.equal(reset.items[1].stock,11)});
